@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.1] (2026-12-08)
+### Fixed
+- **Minimap Button Collector Compatibility (`MinimapButtonButton`, `HidingBar`, `MBB`):** Reverted `BetterClickCastingMinimapButton` from `SecureActionButtonTemplate` back to a standard unprotected `Button` so third-party minimap button collectors can group and manage it cleanly again instead of leaving it detached on the minimap rim.
+
 ## [1.0.0] (2026-12-08)
 ### Added
 - **Redesigned 6-Page Sidebar Command Center (`BetterClickCastingSettingsFrame`, `880 x 696 px`):**
