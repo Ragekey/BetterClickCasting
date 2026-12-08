@@ -758,19 +758,10 @@ local function RunDeepStressSelfTest(findings, infoNotes)
 		elseif firedDup then
 			table.insert(findings, "DeepTest LiveAlerts: RaiseDevAlert did not deduplicate identical dedupKey")
 		end
-		-- SecureActionButton-Prüfung für den Minimap-Button (taintfreies /clickcast-Öffnen)
+		-- Minimap-Button-Kompatibilitätsprüfung (ungeschützter Button für MinimapButtonButton/HidingBar)
 		local mmBtn = _G.BetterClickCastingMinimapButton
-		if mmBtn and mmBtn.GetAttribute then
-			if mmBtn:GetAttribute("useOnKeyDown") ~= false then
-				table.insert(findings, "DeepTest MinimapButton: expected useOnKeyDown=false on SecureActionButton")
-			end
-			if not Constants.IsGamepadUIActive() then
-				local mmType = mmBtn:GetAttribute("type1")
-				local mmMacro = mmBtn:GetAttribute("macrotext1")
-				if mmType ~= "macro" or type(mmMacro) ~= "string" or not string.find(mmMacro, "/stopmacro %[combat%]") then
-					table.insert(findings, string.format("DeepTest MinimapButton: unexpected secure macro attributes (type1=%s)", tostring(mmType)))
-				end
-			end
+		if mmBtn and mmBtn.IsProtected and mmBtn:IsProtected() then
+			table.insert(findings, "DeepTest MinimapButton: expected unprotected Button for minimap collector compatibility")
 		end
 
 		if not wasMatrixShown then
@@ -958,11 +949,13 @@ function DiagnosticsUI.RunTaintDiagnostics(subArg)
 		end
 	end
 	if #expectedShowAllBars > 0 then
+		local nativeCmd = (type(SLASH_CLICKCASTING1) == "string" and SLASH_CLICKCASTING1 ~= "") and SLASH_CLICKCASTING1 or "/clickcast"
 		table.insert(infoNotes, string.format(
-			"MultiBar.showAllButtons: %d bar(s) tainted by %s (%s; expected Blizzard side-effect when /bcc opens Spellbook; use /clickcast for untainted combat-visibility bars)",
+			"MultiBar.showAllButtons: %d bar(s) tainted by %s (%s; expected Blizzard side-effect when /bcc opens Spellbook; use %s for untainted combat-visibility bars)",
 			#expectedShowAllBars,
 			tostring(Constants.ADDON_NAME),
-			table.concat(expectedShowAllBars, ", ")
+			table.concat(expectedShowAllBars, ", "),
+			nativeCmd
 		))
 	end
 
