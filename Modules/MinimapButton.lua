@@ -110,31 +110,12 @@ function MinimapButton.UpdateVisibility()
 	buttonFrame:SetShown(Database.Get("showMinimapButton") and true or false)
 end
 
--- Setzt die SecureActionButton-Attribute für den taintfreien Linksklick (/clickcast).
--- Im Gamepad-Standby werden die Makro-Attribute geleert, damit kein versehentliches Öffnen passiert.
+-- Kompatibilitäts-No-Op (Minimap-Button bleibt ein regulärer, ungeschützter Button für MinimapButtonButton/HidingBar)
 function MinimapButton.UpdateSecureAttributes()
-	if not buttonFrame then
-		return
-	end
-	if InCombatLockdown and InCombatLockdown() then
-		pendingAttributeUpdate = true
-		return
-	end
 	pendingAttributeUpdate = false
-	if Constants.IsGamepadUIActive and Constants.IsGamepadUIActive() then
-		buttonFrame:SetAttribute("type1", nil)
-		buttonFrame:SetAttribute("macrotext1", nil)
-	else
-		local slashCmd = (type(SLASH_CLICKCASTING1) == "string" and SLASH_CLICKCASTING1 ~= "") and SLASH_CLICKCASTING1 or "/clickcast"
-		buttonFrame:SetAttribute("type1", "macro")
-		buttonFrame:SetAttribute("macrotext1", "/stopmacro [combat]\n" .. slashCmd)
-	end
 end
 
 function MinimapButton.OnCombatEnded()
-	if pendingAttributeUpdate then
-		MinimapButton.UpdateSecureAttributes()
-	end
 	if pendingPositionUpdate then
 		UpdatePosition()
 	end
@@ -148,15 +129,14 @@ function MinimapButton.Init()
 		return
 	end
 
-	-- Nativer Minimap-Button als SecureActionButtonTemplate:
-	-- Linksklick führt /clickcast über Blizzards sicheren Makro-Pfad aus (kein MultiBar-/UIPanel-Taint).
-	local btn = CreateFrame("Button", "BetterClickCastingMinimapButton", Minimap, "SecureActionButtonTemplate")
+	-- Regulärer (ungeschützter) Minimap-Button, damit Minimap-Sammler wie MinimapButtonButton oder HidingBar
+	-- den Button automatisch erkennen und sauber einsortieren können (geschützte Frames werden dort ignoriert).
+	local btn = CreateFrame("Button", "BetterClickCastingMinimapButton", Minimap)
 	btn:SetSize(31, 31)
 	btn:SetFrameStrata("MEDIUM")
 	btn:SetFrameLevel(8)
 	btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	btn:RegisterForDrag("LeftButton")
-	btn:SetAttribute("useOnKeyDown", false)
 	btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
 
 	local bg = btn:CreateTexture(nil, "BACKGROUND")
@@ -200,9 +180,7 @@ function MinimapButton.Init()
 		StopDraggingButton(self)
 	end)
 
-	-- Wichtig: OnClick niemals überschreiben, damit SecureActionButton_OnClick (Linksklick -> /clickcast)
-	-- unangetastet bleibt. Rechtsklick, Kampf-Hinweis und Gamepad-Standby laufen über PostClick.
-	btn:SetScript("PostClick", function(self, mouseButton)
+	btn:SetScript("OnClick", function(self, mouseButton)
 		if self.isDragging then
 			return
 		end
@@ -214,10 +192,8 @@ function MinimapButton.Init()
 		end
 		if mouseButton == "RightButton" then
 			SettingsUI.OpenSettingsMenu(self)
-		elseif InCombatLockdown and InCombatLockdown() then
-			if UIErrorsFrame and ERR_NOT_IN_COMBAT then
-				UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1.0, 0.1, 0.1, 1.0)
-			end
+		else
+			MinimapButton.ToggleClickCastingWindow()
 		end
 	end)
 
