@@ -5,7 +5,7 @@
 ## Notes-esES: Mejora el lanzamiento con clic nativo de Blizzard con rangos de hechizos, selector de rango, preajustes, matriz de botones, panel flotante y perfiles.
 ## Notes-esMX: Mejora el lanzamiento con clic nativo de Blizzard con rangos de hechizos, selector de rango, preajustes, matriz de botones, panel flotante y perfiles.
 ## Author: Ragekey
-## Version: 0.9.3
+## Version: 1.0.0
 ## SavedVariables: BetterClickCastingDB, BetterClickCastingsDB
 ## IconAtlas: clickcast-icon-mouse
 ## AddonCompartmentFunc: BetterClickCasting_OnAddonCompartmentClick
@@ -29,6 +29,7 @@ Core\Constants.lua
 Core\Database.lua
 Core\SpellRanks.lua
 
+Modules\SettingsWidgets.lua
 Modules\SettingsUI.lua
 Modules\MinimapButton.lua
 Modules\SpellBookUI.lua

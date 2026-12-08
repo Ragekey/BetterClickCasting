@@ -13,11 +13,12 @@ Welcome to the official documentation for **Better Click Casting** for *WoW Fore
   * Type **`/bcc`** in chat.
   * **Left-Click** the **Better Click Casting** Minimap button (or the Addon Compartment entry).
   * Or open via `Esc -> Options -> Keybindings -> Click Casting`.
-* **Better Click Casting Settings Window (4 Tabs)**:
-  * Type **`/bcc cfg`** in chat (or `/bcc cfg 1` through `/bcc cfg 4`).
+* **Better Click Casting Settings Command Center (6 Sections)**:
+  * Type **`/bcc cfg`** in chat (or `/bcc cfg 1` through `/bcc cfg 6`).
   * **Right-Click** the **Better Click Casting** Minimap button.
   * Click the **Gear Icon** in the top-left portrait area of Blizzard's Click Cast Bindings window.
   * Or open via `Esc -> Options -> AddOns -> Better Click Casting`.
+  * Includes a **Global Live Search Bar** across all 6 sections, **3 Sticky Live Previews** (with a 100% transparent 3D-world glass cutout on Page 4 for evaluating Hover Overlay opacity), and a clean zero-scroll layout.
 
 ---
 
@@ -67,7 +68,7 @@ When you learn a new spell rank that affects one of your bindings, you can choos
 
 ---
 
-## 4. Unit Frame Hover Overlay (Tab 3)
+## 4. Unit Frame Hover Overlay (Page 4)
 
 The optional **Unit Frame Hover Overlay** shows a compact, live HUD card whenever you hover over a clickable Unit Frame (`PlayerFrame`, `TargetFrame`, `FocusFrame`, `PartyFrame`, `CompactRaidFrame`, or third-party unit frames registered in `ClickCastFrames`).
 
@@ -82,15 +83,15 @@ The optional **Unit Frame Hover Overlay** shows a compact, live HUD card wheneve
 
 ---
 
-## 5. Per-Character Presets, Direct Copy & `!BCC1:...!` Share Strings (Tab 4)
+## 5. Per-Character Presets, Direct Copy & `!BCC1:...!` Share Strings (Pages 5 & 6)
 
 **Better Click Casting** automatically snapshots your Settings, Click Cast Keybinds, and Smart Rules per character (including full *WoW Forever* first and last names).
 
-* **Per-Character Binding Presets & Dual Spec Support (`/bcc preset`)**:
-  * Save multiple named Click Cast setups on the same character (for example **Discipline**, **Shadow**, **Raid**, or **Dungeon**) and switch between them anytime via the **`Preset: ...`** button in the top-left header of `ClickBindingFrame`, in Tab 4 (`Profiles & Share`), or via **`/bcc preset [load|save|del|list|spec1|spec2] <Name>`**.
-  * **Dual Spec Talent Protection, Spec Linking & Hero-Card Popup**: Presets preserve talent-specific spells (such as *Penance* or *Power Infusion*) even if loaded while in your off-spec, and protect open `ClickBindingFrame` lists against Blizzard's `SPELLS_CHANGED` purge. Link any preset to **Primary Spec (`Spec 1`)** or **Secondary Spec (`Spec 2`)** in the Preset menu (with live tag updates inside the open dropdown): switching specs automatically pops up a 1-click **Dual Spec Hero-Card** with your new spec's talent-tree icon (or auto-loads into `/bcc` in *Auto-Open* mode), and a combat shield over Blizzard's **Save** button prevents `SetProfileByInfo` errors during combat.
-* **Direct Character Copy (`/bcc copy`)**:
-  * Select any of your characters in Tab 4 (`Profiles & Share`) and choose **Settings + Keybinds**, **Keybinds Only**, or **Settings Only**.
+* **Per-Character Binding Presets & Dual Spec Support (`/bcc preset`, Page 5)**:
+  * Save multiple named Click Cast setups on the same character (for example **Discipline**, **Shadow**, **Raid**, or **Dungeon**) and switch between them anytime via the **`Preset: ...`** button in the top-left header of `ClickBindingFrame`, in the inline Preset Manager on **Page 5 (`Presets & Dual-Spec`)**, or via **`/bcc preset [load|save|del|list|spec1|spec2] <Name>`**.
+  * **Dual Spec Talent Protection, Spec Linking & Hero-Card Popup**: Presets preserve talent-specific spells (such as *Penance* or *Power Infusion*) even if loaded while in your off-spec, and protect open `ClickBindingFrame` lists against Blizzard's `SPELLS_CHANGED` purge. Link any preset to **Primary Spec (`Spec 1`)** or **Secondary Spec (`Spec 2`)** with 1-click toggles on Page 5 or in the Preset menu: switching specs automatically pops up a 1-click **Dual Spec Hero-Card** with your new spec's talent-tree icon (or auto-loads into `/bcc` in *Auto-Open* mode), and a combat shield over Blizzard's **Save** button prevents `SetProfileByInfo` errors during combat.
+* **Direct Character Copy (`/bcc copy`, Page 6)**:
+  * Select any other character on your account in **Page 6 (`Profiles & System`)** and choose **Settings + Keybinds**, **Keybinds Only**, or **Settings Only**.
   * **Cross-Character Spell Rank Resolution**: When copying bindings to a lower-level alt or twink, **Better Click Casting** automatically matches spells by name and applies your Smart Rule (`MAX`, `MAX-1`, `MAX-2`, `MAX-3`, `FIXED`) using the highest compatible rank learned by the target character! Macros are matched automatically by name.
 * **Compact `!BCC1:...!` Export & Import Strings (`/bcc export`, `/bcc import`)**:
   * Share your setup with friends or back it up as a safe, compact `!BCC1:...!` text string (no `loadstring` or executable code).
@@ -107,8 +108,8 @@ Every setting and action can be controlled both in the graphical Settings window
 | Command | Description |
 | :--- | :--- |
 | `/bcc` | Toggle Blizzard's Click Cast Bindings window + Spellbook |
-| `/bcc cfg [1\|2\|3\|4]` | Open the Better Click Casting Settings window (optionally directly on Tab 1 to 4) |
-| `/bcc profile` | Open Tab 4 (`Profiles & Share`) |
+| `/bcc cfg [1\|2\|3\|4\|5\|6]` | Open the Better Click Casting Settings Command Center (optionally directly on Page 1 to 6) |
+| `/bcc profile` | Open Page 6 (`Profiles & System`) |
 | `/bcc preset [load\|save\|del\|list\|spec1\|spec2] <Name>` | Load, save, delete, list, or link named Click Cast presets to Dual Spec (`Spec 1` / `Spec 2`) |
 | `/bcc export [all\|bindings\|settings]` | Open the `!BCC1:...!` export popup |
 | `/bcc import [all\|bindings\|settings]` | Open the `!BCC1:...!` import popup |
@@ -134,7 +135,7 @@ Every setting and action can be controlled both in the graphical Settings window
 | `/bcc rules` / `/bcc bottom` / `/bcc tooltips` / `/bcc minimap` | Toggle Smart Rank Rules, Move Interactions to Bottom, Tooltips, or Minimap Button |
 | `/bcc status` | Print current active settings in chat |
 | `/bcc test [spec [1\|2]]` | Prepare 2 spells for the Smart Rule Hero-Card test, or preview the Dual Spec Hero-Card live for Spec 1 or 2 |
-| `/bcc debug [deep\|copy]` | Run live `issecurevariable` taint diagnostics (`deep` runs the 5-stage automated stress & roundtrip self-test) |
+| `/bcc debug [deep\|live\|taintlog\|copy]` | Run live `issecurevariable` taint diagnostics (`deep` runs the 5-stage stress & roundtrip self-test, `live` toggles automatic copy-paste DEV alerts, `live test` previews the alert popup) |
 | `/bcc help` | List all available slash commands in chat |
 
 ---

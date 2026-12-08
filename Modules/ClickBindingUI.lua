@@ -408,6 +408,17 @@ function ClickBindingUI.RestorePurgedUnlearnedBindings(silent)
 	if restored > 0 then
 		ClickBindingUI.RebuildGroups()
 		ClickBindingUI.RefreshVisibleLines()
+		if ClickBindingUI.RaiseDevAlert then
+			ClickBindingUI.RaiseDevAlert(
+				"SPELLS_CHANGED_PURGE_RESCUED",
+				string.format("Restored %d binding(s) purged by SPELLS_CHANGED", restored),
+				{
+					"restored=" .. tostring(restored),
+					"preset=" .. tostring(ClickBindingUI.GetEffectiveActivePresetName and ClickBindingUI.GetEffectiveActivePresetName() or "none"),
+				},
+				"purge:" .. tostring(restored)
+			)
+		end
 		if not silent and DEFAULT_CHAT_FRAME and L["CHAT_DUAL_SPEC_RESTORED_FORMAT"] then
 			DEFAULT_CHAT_FRAME:AddMessage(string.format(L["CHAT_DUAL_SPEC_RESTORED_FORMAT"], restored))
 		end
@@ -2332,14 +2343,21 @@ end
 -- Zauberbuch-Sync und Hooks
 --------------------------------------------------------------------------------
 
+local isRescuingSpellBookTab = false
+
 function ClickBindingUI.EnsureSpellBookTabForClickBinding()
 	if InCombatLockdown and InCombatLockdown() then
 		return
 	end
 	-- Im Controller-Modus (GamepadUI) wird das TabSystem von PlayerSpellsFrame ausgeblendet
 	-- und durch GamepadMode.FrameControlsManager verwaltet; dort niemals per AddOn eingreifen.
-	if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then
+	if Constants.IsGamepadUIActive and Constants.IsGamepadUIActive() then
 		return
+	end
+	-- Direkt nach Login oder /reload ist Blizzard_PlayerSpells (LoadOnDemand) oft noch nicht geladen;
+	-- vorab laden, damit GetTab() nicht nil bleibt und SetToDefaultAvailableTab() nicht im Talentbaum landet.
+	if not PlayerSpellsFrame and PlayerSpellsFrame_LoadUI then
+		PlayerSpellsFrame_LoadUI()
 	end
 	if not PlayerSpellsFrame or not PlayerSpellsUtil or not PlayerSpellsUtil.FrameTabs then
 		return
@@ -2352,11 +2370,11 @@ function ClickBindingUI.EnsureSpellBookTabForClickBinding()
 		PlayerSpellsFrame:ClearInspectUnit()
 	end
 	-- In WoW Forever teilen sich Zauberbuch und Talentbaum denselben PlayerSpellsFrame.
-	-- Wurde zuvor der Talentbaum geöffnet (und ist das Fenster nicht schon als Zauberbuch offen),
-	-- wechseln wir über SetTab(spellBookTabID) auf den SpellBook-Tab, ohne SetUIPanelAttribute via TrySetTab zu tainten.
+	-- Sowohl bei currentTabID == nil (frischer /reload ohne vorheriges Zauberbuch-Öffnen) als auch bei aktivem
+	-- Talent-/Spec-Tab vorab auf spellBookTabID umschalten, ohne SetUIPanelAttribute via TrySetTab zu tainten.
 	local currentTabID = PlayerSpellsFrame.GetTab and PlayerSpellsFrame:GetTab()
 	local spellBookTabID = PlayerSpellsFrame.spellBookTabID
-	if currentTabID and spellBookTabID and currentTabID ~= spellBookTabID then
+	if spellBookTabID and currentTabID ~= spellBookTabID then
 		if PlayerSpellsFrame:IsShown() and HideUIPanel then
 			HideUIPanel(PlayerSpellsFrame)
 		end
@@ -2365,6 +2383,62 @@ function ClickBindingUI.EnsureSpellBookTabForClickBinding()
 		elseif PlayerSpellsFrame.TrySetTab then
 			PlayerSpellsFrame:TrySetTab(spellBookTab)
 		end
+	end
+end
+
+-- Rettungsanker für den direkten /clickcast-Pfad (z. B. Minimap-Linksklick bei bereits offenem Talentbaum
+-- oder nach Verdrängung beim ersten Laden): Greift ausschließlich im echten Fehlerfall ein, wenn PlayerSpellsFrame
+-- nach ClickBindingFrameMixin:OnShow() nicht auf spellBookTabID steht, und lässt den Normalfall zu 100 % unberührt.
+local function RescueSpellBookTabAfterClickCastShow()
+	if isRescuingSpellBookTab then
+		return
+	end
+	if InCombatLockdown and InCombatLockdown() then
+		return
+	end
+	if Constants.IsGamepadUIActive and Constants.IsGamepadUIActive() then
+		return
+	end
+	if not PlayerSpellsFrame or not PlayerSpellsFrame:IsShown() then
+		return
+	end
+	local spellBookTabID = PlayerSpellsFrame.spellBookTabID
+	local currentTabID = PlayerSpellsFrame.GetTab and PlayerSpellsFrame:GetTab()
+	if not spellBookTabID or currentTabID == spellBookTabID then
+		return
+	end
+
+	isRescuingSpellBookTab = true
+	local wasMin = (PlayerSpellsFrame.IsMinimized and PlayerSpellsFrame:IsMinimized()) and 1 or 0
+	local cbWasShown = (ClickBindingFrame and ClickBindingFrame:IsShown()) and 1 or 0
+	if PlayerSpellsFrame.ClearInspectUnit and PlayerSpellsFrame.IsInspecting and PlayerSpellsFrame:IsInspecting() then
+		PlayerSpellsFrame:ClearInspectUnit()
+	end
+	if PlayerSpellsFrame.SetTab then
+		PlayerSpellsFrame:SetTab(spellBookTabID)
+	end
+	if PlayerSpellsFrame.SetMinimized and PlayerSpellsFrame.IsMinimized and not PlayerSpellsFrame:IsMinimized() then
+		PlayerSpellsFrame:SetMinimized(true)
+	end
+	if ClickBindingFrame and not ClickBindingFrame:IsShown() and ShowUIPanel then
+		ShowUIPanel(ClickBindingFrame)
+		if ClickBindingFrame.SetFocusedFrame then
+			ClickBindingFrame:SetFocusedFrame(PlayerSpellsFrame)
+		end
+	end
+	isRescuingSpellBookTab = false
+	if ClickBindingUI.RaiseDevAlert then
+		ClickBindingUI.RaiseDevAlert(
+			"SPELLBOOK_TAB_RESCUE",
+			string.format("PlayerSpellsFrame opened on tab %s instead of SpellBook (%s)", tostring(currentTabID), tostring(spellBookTabID)),
+			{
+				"fromTab=" .. tostring(currentTabID),
+				"targetTab=" .. tostring(spellBookTabID),
+				"wasMinimized=" .. tostring(wasMin),
+				"cbShown=" .. tostring(cbWasShown),
+			},
+			"tabrescue:" .. tostring(currentTabID) .. ":" .. tostring(wasMin)
+		)
 	end
 end
 
@@ -2514,6 +2588,7 @@ function ClickBindingUI.SetupHooks()
 			return
 		end
 		ClickBindingUI.UpdateGamepadStandbyState()
+		RescueSpellBookTabAfterClickCastShow()
 		ClickBindingUI.UpdatePresetDropdownButton()
 		ClickBindingUI.SyncAutoShowAllRanks()
 		ClickBindingUI.AutoSelectPrimarySpellBookTab()
@@ -2619,9 +2694,35 @@ function ClickBindingUI.SetupHooks()
 
 	if ClickBindingFrame.SaveButton and not isSaveButtonHooked then
 		ClickBindingFrame.SaveButton:HookScript("OnClick", function()
+			-- Erwartete gebundene Einträge aus dataProvider zählen und nach Save gegen C_ClickBindings prüfen
+			local expectedBound = nil
+			if Database.Get("debugLiveAlerts") and ClickBindingFrame.dataProvider and ClickBindingFrame.dataProvider.Enumerate then
+				expectedBound = 0
+				for _, el in ClickBindingFrame.dataProvider:Enumerate() do
+					if el and el.bindingInfo and not el.unbound then
+						expectedBound = expectedBound + 1
+					end
+				end
+			end
 			-- Geladenes Preset wurde per Hardware-Klick auf "Speichern" bestätigt (auch wenn HideUIPanel/OnHide zuvor lief)
 			if ClickBindingUI.CommitPendingPresetOnSave then
 				ClickBindingUI.CommitPendingPresetOnSave()
+			end
+			if expectedBound ~= nil and C_ClickBindings and C_ClickBindings.GetProfileInfo then
+				local savedProfile = C_ClickBindings.GetProfileInfo()
+				local actualBound = (type(savedProfile) == "table") and #savedProfile or -1
+				if actualBound ~= expectedBound and ClickBindingUI.RaiseDevAlert then
+					ClickBindingUI.RaiseDevAlert(
+						"SAVE_PROFILE_MISMATCH",
+						string.format("Saved profile count (%d) differs from dataProvider (%d)", actualBound, expectedBound),
+						{
+							"expectedBound=" .. tostring(expectedBound),
+							"actualBound=" .. tostring(actualBound),
+							"pendingChanges=" .. tostring(ClickBindingFrame.pendingChanges),
+						},
+						string.format("savemismatch:%d:%d", expectedBound, actualBound)
+					)
+				end
 			end
 			if C_Timer and C_Timer.After and Database and Database.SaveCharacterSnapshot then
 				C_Timer.After(0.1, Database.SaveCharacterSnapshot)

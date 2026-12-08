@@ -25,6 +25,7 @@ loaderFrame:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
 loaderFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 loaderFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
 loaderFrame:RegisterEvent("ADDON_ACTION_BLOCKED")
+loaderFrame:RegisterEvent("ADDON_ACTION_FORBIDDEN")
 
 -- Merkt sich den zuletzt aktiven Dual-Spec-Index (1 oder 2), damit ein Wechsel zwischen Primär- und
 -- Sekundär-Spec zuverlässig erkannt wird, aber Login-/Reload-Init-Events (ACTIVE_TALENT_GROUP_CHANGED
@@ -173,9 +174,9 @@ loaderFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
 		if UnitHoverTooltip and UnitHoverTooltip.UpdateTrackingState then
 			UnitHoverTooltip.UpdateTrackingState()
 		end
-	elseif event == "ADDON_ACTION_BLOCKED" then
+	elseif event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
 		if arg1 == "BetterClickCasting" and ClickBindingUI and ClickBindingUI.CaptureBlockedActionDiagnostics then
-			ClickBindingUI.CaptureBlockedActionDiagnostics(arg1, arg2)
+			ClickBindingUI.CaptureBlockedActionDiagnostics(arg1, arg2, false, event == "ADDON_ACTION_FORBIDDEN")
 		end
 	else
 		-- Zentrales Gamepad-Standby-Gate: Alle Laufzeit- und UI-Events (SPELLS_CHANGED,
@@ -534,7 +535,7 @@ SlashCmdList["BETTERCLICKCASTING"] = function(msg)
 		end
 		if not charQuery or charQuery == "" then
 			if ns.SettingsUI and ns.SettingsUI.OpenSettingsTab then
-				ns.SettingsUI.OpenSettingsTab(4)
+				ns.SettingsUI.OpenSettingsTab(6)
 			end
 		else
 			local prof = Database.FindCharProfile(charQuery)
@@ -546,7 +547,7 @@ SlashCmdList["BETTERCLICKCASTING"] = function(msg)
 		end
 	elseif cmd == "profile" or cmd == "profiles" then
 		if ns.SettingsUI and ns.SettingsUI.OpenSettingsTab then
-			ns.SettingsUI.OpenSettingsTab(4)
+			ns.SettingsUI.OpenSettingsTab(6)
 		end
 	elseif cmd == "preset" or cmd == "presets" or cmd == "loadout" or cmd == "loadouts" then
 		local subCmd, restRaw = string.match(rawArg, "^(%S+)%s*(.-)$")
