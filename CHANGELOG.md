@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.0] (2026-12-08)
+### Added
+- **Redesigned 6-Page Sidebar Command Center (`BetterClickCastingSettingsFrame`, `880 x 696 px`):**
+  - Replaced the old 4-tab layout with a modern 6-section Sidebar Command Center (**Click Cast & Ranks**, **Spellbook**, **Matrix & Order**, **Hover Overlay**, **Presets & Dual-Spec**, and **Profiles & System**), complete with pinned sidebar Quick Tools (`Open Click Cast`, `Free Keys Matrix`, `Unlock Overlays`), thematic Blizzard UI icons (including a custom 3x3 Mini-Matrix grid icon), and a 2-column control grid with an auto-hiding scrollbar (`0 px` scrolling required on all 6 standard pages).
+  - **Global Live Search Across All 6 Sections:** Search settings by English or localized title, description, or keywords from the top-right search bar with instant inline toggle/cycle buttons and 1-click **Jump** buttons.
+  - **3 Authentic Sticky Live Previews (Pinned Outside Scroll):**
+    - **Page 1 (Click Cast & Ranks):** Live replica of `ClickBindingLineTemplate` reacting in real time to Grouping Headers, Compact Rows, Rank Tags, Downrank Highlighting, Inline Rank Switcher, Smart Rules, Live Mana, and the Hover Eye icon (with a Downrank / Max toggle).
+    - **Page 2 (Spellbook):** Live replica of `SpellBookItemTemplate` slots showing 1-Click Direct Bind glow, top-edge `BCCBindBadge`, and *Show All Spell Ranks*.
+    - **Page 4 (Hover Overlay):** Live replica of the Unit Frame Hover Overlay inside a **100% transparent 3D-world glass cutout** so you can evaluate **Opacity (`30%` to `100%`)**, **Scale**, **Mana**, **Rank Tags**, and **`[OOR]`** directly against the live game world, plus an interactive visual **6-Point Unit Frame Anchor Diagram**.
+  - **Embedded Drag & Drop Reorder Editor & Inline Preset / Dual-Spec List:** Reordering mouse buttons (`MB1..MB31`) and matrix modifiers now lives directly on Page 3 (**Matrix & Order**), and character presets with one-click **`[Spec 1]` / `[Spec 2]`** toggles live inline on Page 5 (**Presets & Dual-Spec**).
+- **Live DEV Alert System (`/bcc debug live`):**
+  - Added an opt-in runtime anomaly watcher (`debugLiveAlerts`, disabled by default; toggle via `/bcc debug live`, `/bcc debug live test`, or Page 6 under System) that opens a session-deduplicated copy-paste diagnostic report (`BCCALERT|...`, paused during combat and Gamepad Standby) whenever an unexpected `ADDON_ACTION_BLOCKED` / `ADDON_ACTION_FORBIDDEN`, Spellbook tab rescue, `SPELLS_CHANGED` purge rescue, post-Save profile count mismatch, or layout overflow occurs.
+- **Modular 5-Module Architecture & CI Pipeline:**
+  - Refactored `ClickBindingUI.lua` into 5 focused modules (`ClickBindingUI.lua`, `HeroCardUI.lua`, `FreeKeysMatrixUI.lua`, `PresetsAndImportUI.lua`, `DiagnosticsUI.lua`) plus reusable `SettingsWidgets.lua`, backed by automated GitHub CI validation (Lua 5.1 syntax, TOC integrity, and 100% `enUS`/`deDE`/`esES` locale parity).
+
+### Fixed
+- **Taint-Free Minimap Left-Click (`SecureActionButtonTemplate`):** Converted `BetterClickCastingMinimapButton` to `SecureActionButtonTemplate` running `/stopmacro [combat]\n/clickcast` on left-click so opening Click Casting from the Minimap executes Blizzard's native secure path without tainting `MultiBar*.showAllButtons` or `MainActionBar.snappedFrames`.
+- **Spellbook Tab Forced on Cold `/reload` & Open Talent Tree (`N`):** `EnsureSpellBookTabForClickBinding()` now pre-loads `PlayerSpellsFrame_LoadUI()` when unloaded and handles `GetTab() == nil` right after `/reload`, while a targeted `OnShow` rescue switches `PlayerSpellsFrame` to the minimized Spellbook tab if `/clickcast` was invoked while the Talent Tree was already open.
+- **SaveButton & Combat Shield Hardening:** Decoupled `saveButtonGlowFrame` onto `UIParent` (zero custom fields written onto Blizzard's `SaveButton`), fixed a race condition in `saveCombatShield` `OnUpdate` via `combatLockActive`, and added an `InCombatLockdown()` guard to `/bcc debug taintlog`.
+- **Source Character Preselection on Page 6:** `GetSelectedSourceCharProfile()` now strictly excludes the currently active character (preferring alts of the same class with saved bindings) and cleanly disables the Copy buttons when no other character profile exists yet.
+
 ## [0.9.3] (2026-11-23)
 ### Fixed
 - **Active Preset Persistence on Save (`HideUIPanel` Before `SaveButton` Post-Hook):** Fixed a race where Blizzard's native `SaveButton:OnClick` called `HideUIPanel(ClickBindingFrame)` (`OnHide`) before our post-hook ran, causing newly loaded presets to roll back to the previously active preset even when clicking **Save**. Loaded presets are now held strictly as a preview until **Save** is clicked and reliably committed right after `OnHide` (verified by a new regression test in `/bcc debug deep`).
