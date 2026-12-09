@@ -233,18 +233,25 @@ local function FindHoveredUnitFrame()
 end
 
 -- Ermittelt die Beziehung zum gehoverten Ziel (0 = neutral/unbekannt, 1 = freundlich, 2 = feindlich)
+local DISP_NEUTRAL = 0
+local DISP_FRIENDLY = 1
+local DISP_HOSTILE = 2
+UnitHoverTooltip.DISP_NEUTRAL = DISP_NEUTRAL
+UnitHoverTooltip.DISP_FRIENDLY = DISP_FRIENDLY
+UnitHoverTooltip.DISP_HOSTILE = DISP_HOSTILE
+
 local function GetTargetDisposition(targetUnit)
 	if not targetUnit then
-		return 0
+		return DISP_NEUTRAL
 	end
 	local canAttack = UnitCanAttack and SafeUnitBool(UnitCanAttack, "player", targetUnit) or false
 	local canAssist = UnitCanAssist and SafeUnitBool(UnitCanAssist, "player", targetUnit) or false
 	if canAttack and not canAssist then
-		return 2
+		return DISP_HOSTILE
 	elseif canAssist and not canAttack then
-		return 1
+		return DISP_FRIENDLY
 	end
-	return 0
+	return DISP_NEUTRAL
 end
 
 -- Prüft für den Kontext-Filter (unitHoverFilterByTarget), ob ein Zauber auf das gehoverte Ziel passt:

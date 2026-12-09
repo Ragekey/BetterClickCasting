@@ -376,13 +376,16 @@ local function RunDeepStressSelfTest(findings, infoNotes)
 	-- Test 4: Hover-Overlay Zielkontext-Filter (Hilfs-, Schadens- und Dual-Zauber)
 	local UnitHoverTooltip = ns.UnitHoverTooltip
 	if UnitHoverTooltip and UnitHoverTooltip.IsBindingApplicableToTarget then
+		local dispNeutral = UnitHoverTooltip.DISP_NEUTRAL or 0
+		local dispFriendly = UnitHoverTooltip.DISP_FRIENDLY or 1
+		local dispHostile = UnitHoverTooltip.DISP_HOSTILE or 2
 		local spellTypeId = (Enum and Enum.ClickBindingType and Enum.ClickBindingType.Spell) or 1
 		local interTypeId = (Enum and Enum.ClickBindingType and Enum.ClickBindingType.Interaction) or 3
-		if not UnitHoverTooltip.IsBindingApplicableToTarget({ type = interTypeId, actionID = 1 }, "target", -1) then
+		if not UnitHoverTooltip.IsBindingApplicableToTarget({ type = interTypeId, actionID = 1 }, "target", dispHostile) then
 			table.insert(findings, "DeepTest Hover TargetFilter: interaction binding must remain visible on hostile target")
 			reorderChecksOk = false
 		end
-		if not UnitHoverTooltip.IsBindingApplicableToTarget({ type = spellTypeId, actionID = 0 }, "target", -1) then
+		if not UnitHoverTooltip.IsBindingApplicableToTarget({ type = spellTypeId, actionID = 0 }, "target", dispHostile) then
 			table.insert(findings, "DeepTest Hover TargetFilter: invalid actionID 0 must fall back to visible")
 			reorderChecksOk = false
 		end
@@ -391,9 +394,9 @@ local function RunDeepStressSelfTest(findings, infoNotes)
 				local isHelp = C_Spell.IsSpellHelpful(testSpellID) and true or false
 				local isHarm = C_Spell.IsSpellHarmful(testSpellID) and true or false
 				local bObj = { type = spellTypeId, actionID = testSpellID }
-				local okHostile = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", -1)
-				local okFriendly = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", 1)
-				local okNeutral = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", 0)
+				local okHostile = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", dispHostile)
+				local okFriendly = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", dispFriendly)
+				local okNeutral = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", dispNeutral)
 				if not okNeutral then
 					table.insert(findings, string.format("DeepTest Hover TargetFilter: spell %d hidden on neutral disposition", testSpellID))
 					reorderChecksOk = false
