@@ -27,6 +27,7 @@ local lastHoveredUnitFrame = nil
 local lastHoveredUnit = nil
 local lastModifierMask = -1
 local lastRangeMask = -1
+local lastTargetDisposition = -1
 local pollElapsed = 0
 local POLL_INTERVAL = 0.05
 
@@ -231,8 +232,61 @@ local function FindHoveredUnitFrame()
 	return matchedFrame, validUnit
 end
 
-local function CollectBindingsForModifier(modMask)
+-- Ermittelt die Beziehung zum gehoverten Ziel (0 = neutral/unbekannt, 1 = freundlich, 2 = feindlich)
+local DISP_NEUTRAL = 0
+local DISP_FRIENDLY = 1
+local DISP_HOSTILE = 2
+UnitHoverTooltip.DISP_NEUTRAL = DISP_NEUTRAL
+UnitHoverTooltip.DISP_FRIENDLY = DISP_FRIENDLY
+UnitHoverTooltip.DISP_HOSTILE = DISP_HOSTILE
+
+local function GetTargetDisposition(targetUnit)
+	if not targetUnit then
+		return DISP_NEUTRAL
+	end
+	local canAttack = UnitCanAttack and SafeUnitBool(UnitCanAttack, "player", targetUnit) or false
+	local canAssist = UnitCanAssist and SafeUnitBool(UnitCanAssist, "player", targetUnit) or false
+	if canAttack and not canAssist then
+		return DISP_HOSTILE
+	elseif canAssist and not canAttack then
+		return DISP_FRIENDLY
+	end
+	return DISP_NEUTRAL
+end
+
+-- Prüft für den Kontext-Filter (unitHoverFilterByTarget), ob ein Zauber auf das gehoverte Ziel passt:
+-- Dual-Zauber (z. B. Holy Shock, Penance, Dispel Magic), Makros, Interaktionen und Zauber ohne Help/Harm-Flag bleiben immer sichtbar.
+local function IsBindingApplicableToTarget(bindingInfo, targetUnit, disposition)
+	if not bindingInfo or not targetUnit then
+		return true
+	end
+	if not Constants.IsSpellOrPetBinding(bindingInfo) or not bindingInfo.actionID then
+		return true
+	end
+	local disp = disposition
+	if disp == nil then
+		disp = GetTargetDisposition(targetUnit)
+	end
+	if disp == 0 then
+		return true
+	end
+	local isHelpful = C_Spell and C_Spell.IsSpellHelpful and C_Spell.IsSpellHelpful(bindingInfo.actionID) and true or false
+	local isHarmful = C_Spell and C_Spell.IsSpellHarmful and C_Spell.IsSpellHarmful(bindingInfo.actionID) and true or false
+	if isHelpful == isHarmful then
+		-- Dual-Zauber (both true) oder reine Selbst-/Utility-Zauber (both false) bleiben immer sichtbar
+		return true
+	end
+	if disp == 2 then
+		return isHarmful
+	end
+	return isHelpful
+end
+UnitHoverTooltip.IsBindingApplicableToTarget = IsBindingApplicableToTarget
+
+local function CollectBindingsForModifier(modMask, targetUnit, targetDisposition)
 	local list = {}
+	local applyTargetFilter = (targetUnit ~= nil) and (Database.Get("unitHoverFilterByTarget") and true or false)
+	local disp = applyTargetFilter and (targetDisposition or GetTargetDisposition(targetUnit)) or 0
 
 	local function TryAddBinding(bindingInfo)
 		if not bindingInfo or not bindingInfo.button then
@@ -243,6 +297,9 @@ local function CollectBindingsForModifier(modMask)
 			return
 		end
 		if Database.IsBindingHiddenInHover and Database.IsBindingHiddenInHover(bindingInfo) then
+			return
+		end
+		if applyTargetFilter and disp ~= 0 and not IsBindingApplicableToTarget(bindingInfo, targetUnit, disp) then
 			return
 		end
 		table.insert(list, bindingInfo)
@@ -894,19 +951,26 @@ local function EvaluateHoverState(forceRedraw)
 	end
 
 	local modMask = GetCurrentModifierMask()
-	local bindings = CollectBindingsForModifier(modMask)
+	local targetDisp = GetTargetDisposition(hoveredUnit)
+	local bindings = CollectBindingsForModifier(modMask, hoveredUnit, targetDisp)
+	if #bindings == 0 then
+		HideHoverCard()
+		return
+	end
 	local rangeMask = ComputeRangeStateMask(bindings, hoveredUnit)
 	if forceRedraw
 		or unitFrame ~= lastHoveredUnitFrame
 		or hoveredUnit ~= lastHoveredUnit
 		or modMask ~= lastModifierMask
 		or rangeMask ~= lastRangeMask
+		or targetDisp ~= lastTargetDisposition
 		or not (hoverCard and hoverCard:IsShown())
 	then
 		lastHoveredUnitFrame = unitFrame
 		lastHoveredUnit = hoveredUnit
 		lastModifierMask = modMask
 		lastRangeMask = rangeMask
+		lastTargetDisposition = targetDisp
 		RenderHoverCard(unitFrame, hoveredUnit, modMask, bindings)
 	elseif (Database.Get("unitHoverAnchor") or "cursor") == "cursor" and hoverCard and hoverCard:IsShown() then
 		UpdateCardPosition(hoverCard, unitFrame)

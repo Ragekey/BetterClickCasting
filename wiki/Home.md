@@ -77,7 +77,7 @@ The optional **Unit Frame Hover Overlay** shows a compact, live HUD card wheneve
   * **When Holding a Modifier (`Shift` / `Ctrl` / `Alt`)**: Only appears while you hold a modifier key over a unit frame.
   * **Always on Unit Frame Hover**: Appears whenever your cursor rests on a unit frame and dynamically updates as you press `Shift`, `Ctrl`, or `Alt`.
 * **Per-Row Eye Visibility Toggle (`BCCEyeButton`)**: Every bound row in `ClickBindingFrame` has an **Eye icon** directly above the delete (`X`) button. Click the eye icon to show (`100%` opacity, cyan) or hide (`28%` opacity, dimmed) that specific binding in the Unit Frame Hover Overlay. Default interactions (**Target Unit** and **Open Context Menu**) start dimmed/hidden by default and can be individually enabled via their eye icon.
-* **Live Mana, Out-of-Mana & Out-of-Range (`[OOR]`) Warnings**: Displays live mana costs for each bound spell (dimming the row and turning mana red when out of mana) and checks live spell range against the hovered unit (`C_Spell.IsSpellInRange`), marking out-of-range spells in red with **`[OOR]`** (`/bcc range`).
+* **Live Mana, Out-of-Mana, Out-of-Range (`[OOR]`) & Smart Target Context Filter**: Displays live mana costs for each bound spell (dimming the row and turning mana red when out of mana), checks live spell range against the hovered unit (`C_Spell.IsSpellInRange`, marking out-of-range spells in red with **`[OOR]`**, `/bcc range`), and automatically filters ally-only healing spells on hostile targets and enemy-only offensive spells on friendly targets while keeping dual spells (like *Holy Shock* or *Penance*), macros, and interactions visible (`/bcc hover filter`).
 * **6 Anchor Modes**: Attach the overlay to the **Cursor**, **Top Edge**, **Bottom Edge**, **Left Edge**, **Right Edge** of the hovered unit frame, or place it at a **Free Movable Position** on your screen.
 * **Global Unlock & Placeholder Mode (`/bcc move`)**: Unlocks all movable Better Click Casting windows (**Upgrade Hero-Card**, **Unit Frame Hover Overlay**, and **Free Keys Matrix**) with a green border so you can drag them anywhere on screen. **Right-Click** any unlocked card to reset its position.
 
@@ -124,7 +124,7 @@ Every setting and action can be controlled both in the graphical Settings window
 | `/bcc reset` | Reset all movable overlay and window positions to default |
 | `/bcc group [mod\|button\|type\|none]` | Set Click Cast list grouping mode |
 | `/bcc trainer [card\|auto\|off]` | Set Trainer Upgrade behavior |
-| `/bcc hover [off\|mod\|always]` | Set Unit Frame Hover Overlay activation mode |
+| `/bcc hover [off\|mod\|always\|filter]` | Set Unit Frame Hover Overlay activation mode or toggle the Friend/Enemy target context filter |
 | `/bcc anchor [cursor\|top\|bottom\|left\|right\|free]` | Set Unit Frame Hover Overlay anchor mode |
 | `/bcc scale <70-150>` | Set Unit Frame Hover Overlay scale (`70%` to `150%`) |
 | `/bcc alpha <30-100>` | Set Unit Frame Hover Overlay background opacity (`30%` to `100%`) |
