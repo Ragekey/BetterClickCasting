@@ -1979,6 +1979,46 @@ local function ApplyRankToLine(lineFrame, elementData, subtext)
 	UpdateLineEyeButton(lineFrame, elementData)
 end
 
+-- Privater, isolierter SPELL_DATA_LOAD_RESULT-Listener:
+-- Ersetzt Blizzards globales Spell:CreateFromSpellID():ContinueOnSpellLoad(), da dieses in _G.SpellEventListener.callbacks
+-- schreibt und dadurch Blizzard_GamepadActionBars (SpellInfoCache / UNIT_AURA Secret-Boolean) tainten kann.
+local pendingSpellLoadCallbacks = {}
+local spellDataLoadFrame = CreateFrame("Frame")
+spellDataLoadFrame:RegisterEvent("SPELL_DATA_LOAD_RESULT")
+spellDataLoadFrame:SetScript("OnEvent", function(_, _, loadedSpellID, success)
+	if not loadedSpellID then
+		return
+	end
+	local list = pendingSpellLoadCallbacks[loadedSpellID]
+	if not list then
+		return
+	end
+	pendingSpellLoadCallbacks[loadedSpellID] = nil
+	if success then
+		for i = 1, #list do
+			list[i]()
+		end
+	end
+end)
+
+local function RequestSpellSubtextAsync(spellID, callback)
+	if not spellID or type(callback) ~= "function" then
+		return
+	end
+	if not (C_Spell and C_Spell.RequestLoadSpellData) then
+		return
+	end
+	local list = pendingSpellLoadCallbacks[spellID]
+	if not list then
+		list = {}
+		pendingSpellLoadCallbacks[spellID] = list
+	end
+	table.insert(list, callback)
+	if #list == 1 then
+		C_Spell.RequestLoadSpellData(spellID)
+	end
+end
+
 function ClickBindingUI.UpdateLineWithRank(lineFrame, elementData)
 	if not lineFrame then
 		return
@@ -2060,23 +2100,20 @@ function ClickBindingUI.UpdateLineWithRank(lineFrame, elementData)
 	ApplyRankToLine(lineFrame, elementData, "")
 
 	-- C_Spell.GetSpellSubtext lädt laut Blizzard-Dokumentation asynchron nach;
-	-- vor dem Schreiben wird geprüft, ob das recycelte Frame noch dasselbe elementData hält.
-	if Spell and Spell.CreateFromSpellID then
-		local spell = Spell:CreateFromSpellID(actionID)
-		spell:ContinueOnSpellLoad(function()
-			local currentData = lineFrame.GetElementData and lineFrame:GetElementData() or elementData
-			if currentData ~= elementData then
-				return
-			end
-			if not elementData.bindingInfo or elementData.bindingInfo.actionID ~= actionID then
-				return
-			end
-			local loadedSubtext = SpellRanks.GetSpellSubtextForAction(actionID)
-			if loadedSubtext then
-				ApplyRankToLine(lineFrame, elementData, loadedSubtext)
-			end
-		end)
-	end
+	-- über unseren privaten SPELL_DATA_LOAD_RESULT-Listener bleibt _G.SpellEventListener zu 100 % untainted.
+	RequestSpellSubtextAsync(actionID, function()
+		local currentData = lineFrame.GetElementData and lineFrame:GetElementData() or elementData
+		if currentData ~= elementData then
+			return
+		end
+		if not elementData.bindingInfo or elementData.bindingInfo.actionID ~= actionID then
+			return
+		end
+		local loadedSubtext = SpellRanks.GetSpellSubtextForAction(actionID)
+		if loadedSubtext then
+			ApplyRankToLine(lineFrame, elementData, loadedSubtext)
+		end
+	end)
 end
 
 local function HookHeaderFrame(headerFrame)
@@ -2612,6 +2649,7 @@ function ClickBindingUI.SetupHooks()
 		end
 		-- Snapshot beim Schließen leeren, damit keine veralteten Zeilen aus einer früheren Sitzung kleben bleiben
 		lastKnownProviderCustomBindings = {}
+		pendingSpellLoadCallbacks = {}
 		isManualDeleteInProgress = false
 		-- Pending-Preset für den synchron nachfolgenden SaveButton-Hook puffern; bei Abbruch ohne Speichern
 		-- bleibt Database.GetActivePresetName() komplett unverändert.

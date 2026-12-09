@@ -33,6 +33,7 @@ local DEFAULTS = {
 	unitHoverShowMana = true,
 	unitHoverShowRankTags = true,
 	unitHoverShowRange = true,
+	unitHoverFilterByTarget = true, -- Blendet im Hover-Overlay ziel-unpassende Zauber aus (Verbündeter vs. Feind)
 	unitHoverShowInCombat = false,
 	unitHoverShowInteractions = false,
 	unitHoverHiddenCombos = "", -- Pipe-separierte Liste ausgeblendeter "modifiers:button"-Kombos im Hover-Overlay

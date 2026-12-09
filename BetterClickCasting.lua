@@ -375,14 +375,18 @@ SlashCmdList["BETTERCLICKCASTING"] = function(msg)
 			PrintSettingValue("GROUP_MENU_TITLE", ns.SettingsUI.GetCurrentGroupShortLabel())
 		end
 	elseif cmd == "hover" then
-		local aliases = {
-			off = "off", ["0"] = "off", disable = "off",
-			mod = "modifier", modifier = "modifier", ["1"] = "modifier",
-			always = "always", on = "always", ["2"] = "always",
-		}
-		CycleOrSetOption("unitHoverMode", Database.Get("unitHoverMode") or "off", HOVER_MODE_CYCLE, aliases, arg)
-		if ns.SettingsUI and ns.SettingsUI.GetCurrentUnitHoverModeShortLabel then
-			PrintSettingValue("UNITHOVER_MODE_MENU_TITLE", ns.SettingsUI.GetCurrentUnitHoverModeShortLabel())
+		if arg == "filter" or arg == "target" or arg == "smart" then
+			ToggleBoolCommand("unitHoverFilterByTarget", "SETTING_UNITHOVER_FILTER_TARGET")
+		else
+			local aliases = {
+				off = "off", ["0"] = "off", disable = "off",
+				mod = "modifier", modifier = "modifier", ["1"] = "modifier",
+				always = "always", on = "always", ["2"] = "always",
+			}
+			CycleOrSetOption("unitHoverMode", Database.Get("unitHoverMode") or "off", HOVER_MODE_CYCLE, aliases, arg)
+			if ns.SettingsUI and ns.SettingsUI.GetCurrentUnitHoverModeShortLabel then
+				PrintSettingValue("UNITHOVER_MODE_MENU_TITLE", ns.SettingsUI.GetCurrentUnitHoverModeShortLabel())
+			end
 		end
 	elseif cmd == "anchor" then
 		local aliases = {

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.2] (2026-12-09)
+### Added
+- **Smart Target Context Filter for Unit Hover Overlay (`unitHoverFilterByTarget`, enabled by default):**
+  - Automatically hides ally-only healing/helpful spells when hovering hostile unit frames and enemy-only offensive spells when hovering friendly unit frames, while keeping dual-purpose spells (such as *Holy Shock* or *Penance*), macros, and interactions visible on both.
+  - Toggle anytime on Page 4 (**Hover Overlay -> Filter Spells by Target (Friend / Enemy)**) or via `/bcc hover filter`.
+
+### Fixed
+- **Taint-Free Async Spell Loading (`SpellEventListener` Isolation):** Replaced `Spell:CreateFromSpellID():ContinueOnSpellLoad()` in `Modules/ClickBindingUI.lua` with an isolated private `SPELL_DATA_LOAD_RESULT` event listener frame so `_G.SpellEventListener.callbacks` remains 100% untainted (`[SECURE]`). Fixes `[Blizzard_GamepadActionBars/ActionBarButton.lua:965] attempt to perform boolean test on a secret boolean value (execution tainted by 'BetterClickCasting')` when interacting with world quest objects or class aura flyouts.
+
 ## [1.0.1] (2026-12-08)
 ### Fixed
 - **Minimap Button Collector Compatibility (`MinimapButtonButton`, `HidingBar`, `MBB`):** Reverted `BetterClickCastingMinimapButton` from `SecureActionButtonTemplate` back to a standard unprotected `Button` so third-party minimap button collectors can group and manage it cleanly again instead of leaving it detached on the minimap rim.
