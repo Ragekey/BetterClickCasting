@@ -1904,10 +1904,11 @@ local function EnsureSettingsWindow()
 	RegisterSearchEntry({ tabIndex = 4, navKey = "UX_NAV_HOVER", labelKey = "SETTING_UNITHOVER_ALPHA_FORMAT", keywords = "opacity alpha transparency hover" })
 
 	AddIndexedToggleGrid(c4Disp, 4, {
-		{ spec = { dbKey = "unitHoverShowMana",     labelKey = "SETTING_UNITHOVER_SHOW_MANA",      descKey = "SETTING_UNITHOVER_SHOW_MANA_DESC",      enabledFunc = isHoverEnabled }, keywords = "hover mana" },
-		{ spec = { dbKey = "unitHoverShowRankTags", labelKey = "SETTING_UNITHOVER_SHOW_RANK_TAGS", descKey = "SETTING_UNITHOVER_SHOW_RANK_TAGS_DESC", enabledFunc = isHoverEnabled }, keywords = "hover rank max tag" },
-		{ spec = { dbKey = "unitHoverShowRange",    labelKey = "SETTING_UNITHOVER_SHOW_RANGE",     descKey = "SETTING_UNITHOVER_SHOW_RANGE_DESC",     enabledFunc = isHoverEnabled }, keywords = "hover range oor out of range" },
-		{ spec = { dbKey = "unitHoverShowInCombat", labelKey = "SETTING_UNITHOVER_SHOW_IN_COMBAT", descKey = "SETTING_UNITHOVER_SHOW_IN_COMBAT_DESC", enabledFunc = isHoverEnabled }, keywords = "hover combat infight" },
+		{ spec = { dbKey = "unitHoverShowMana",       labelKey = "SETTING_UNITHOVER_SHOW_MANA",      descKey = "SETTING_UNITHOVER_SHOW_MANA_DESC",      enabledFunc = isHoverEnabled }, keywords = "hover mana" },
+		{ spec = { dbKey = "unitHoverShowRankTags",   labelKey = "SETTING_UNITHOVER_SHOW_RANK_TAGS", descKey = "SETTING_UNITHOVER_SHOW_RANK_TAGS_DESC", enabledFunc = isHoverEnabled }, keywords = "hover rank max tag" },
+		{ spec = { dbKey = "unitHoverShowRange",      labelKey = "SETTING_UNITHOVER_SHOW_RANGE",     descKey = "SETTING_UNITHOVER_SHOW_RANGE_DESC",     enabledFunc = isHoverEnabled }, keywords = "hover range oor out of range" },
+		{ spec = { dbKey = "unitHoverFilterByTarget", labelKey = "SETTING_UNITHOVER_FILTER_TARGET",  descKey = "SETTING_UNITHOVER_FILTER_TARGET_DESC",  enabledFunc = isHoverEnabled }, keywords = "hover filter ally enemy hostile friendly target" },
+		{ spec = { dbKey = "unitHoverShowInCombat",   labelKey = "SETTING_UNITHOVER_SHOW_IN_COMBAT", descKey = "SETTING_UNITHOVER_SHOW_IN_COMBAT_DESC", enabledFunc = isHoverEnabled }, keywords = "hover combat infight" },
 	})
 	y4 = c4Disp:Finalize(8)
 	p4.contentHeight = math.abs(y4) + 4

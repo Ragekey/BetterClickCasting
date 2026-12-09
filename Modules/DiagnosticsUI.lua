@@ -373,6 +373,45 @@ local function RunDeepStressSelfTest(findings, infoNotes)
 		reorderChecksOk = false
 	end
 
+	-- Test 4: Hover-Overlay Zielkontext-Filter (Hilfs-, Schadens- und Dual-Zauber)
+	local UnitHoverTooltip = ns.UnitHoverTooltip
+	if UnitHoverTooltip and UnitHoverTooltip.IsBindingApplicableToTarget then
+		local spellTypeId = (Enum and Enum.ClickBindingType and Enum.ClickBindingType.Spell) or 1
+		local interTypeId = (Enum and Enum.ClickBindingType and Enum.ClickBindingType.Interaction) or 3
+		if not UnitHoverTooltip.IsBindingApplicableToTarget({ type = interTypeId, actionID = 1 }, "target", -1) then
+			table.insert(findings, "DeepTest Hover TargetFilter: interaction binding must remain visible on hostile target")
+			reorderChecksOk = false
+		end
+		if not UnitHoverTooltip.IsBindingApplicableToTarget({ type = spellTypeId, actionID = 0 }, "target", -1) then
+			table.insert(findings, "DeepTest Hover TargetFilter: invalid actionID 0 must fall back to visible")
+			reorderChecksOk = false
+		end
+		if C_Spell and C_Spell.IsSpellHelpful and C_Spell.IsSpellHarmful then
+			for _, testSpellID in ipairs({ 19750, 133, 20473 }) do
+				local isHelp = C_Spell.IsSpellHelpful(testSpellID) and true or false
+				local isHarm = C_Spell.IsSpellHarmful(testSpellID) and true or false
+				local bObj = { type = spellTypeId, actionID = testSpellID }
+				local okHostile = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", -1)
+				local okFriendly = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", 1)
+				local okNeutral = UnitHoverTooltip.IsBindingApplicableToTarget(bObj, "target", 0)
+				if not okNeutral then
+					table.insert(findings, string.format("DeepTest Hover TargetFilter: spell %d hidden on neutral disposition", testSpellID))
+					reorderChecksOk = false
+				end
+				if isHelp and not isHarm and (okHostile or not okFriendly) then
+					table.insert(findings, string.format("DeepTest Hover TargetFilter: heal-only spell %d mismatch (hostile=%s, friendly=%s)", testSpellID, tostring(okHostile), tostring(okFriendly)))
+					reorderChecksOk = false
+				elseif isHarm and not isHelp and (not okHostile or okFriendly) then
+					table.insert(findings, string.format("DeepTest Hover TargetFilter: damage-only spell %d mismatch (hostile=%s, friendly=%s)", testSpellID, tostring(okHostile), tostring(okFriendly)))
+					reorderChecksOk = false
+				elseif isHelp and isHarm and (not okHostile or not okFriendly) then
+					table.insert(findings, string.format("DeepTest Hover TargetFilter: dual spell %d must stay visible on both (hostile=%s, friendly=%s)", testSpellID, tostring(okHostile), tostring(okFriendly)))
+					reorderChecksOk = false
+				end
+			end
+		end
+	end
+
 	-- Originalwerte nach Logik-Tests wiederherstellen
 	Database.Set("customButtonOrder", savedBtnOrder)
 	Database.Set("matrixVisibleButtons", savedVisBtns)
@@ -959,9 +998,12 @@ function DiagnosticsUI.RunTaintDiagnostics(subArg)
 		))
 	end
 
-	-- 3. EditModeManagerFrame, UnitFrames, PlayerSpellsFrame und SpellBookFrame prüfen
+	-- 3. EditModeManagerFrame, SpellEventListener, UnitFrames, PlayerSpellsFrame und SpellBookFrame prüfen
 	if _G.EditModeManagerFrame then
 		checkVar(_G.EditModeManagerFrame, "layoutApplyInProgress", "EditModeManagerFrame")
+	end
+	if _G.SpellEventListener then
+		checkVar(_G.SpellEventListener, "callbacks", "SpellEventListener")
 	end
 	local unitFramesToCheck = {
 		{ name = "PlayerFrame", frame = _G.PlayerFrame },
