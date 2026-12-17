@@ -889,8 +889,11 @@ function SettingsWidgets.CreateHoverOverlayLivePreview(card)
 			Right = mockCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"),
 		}
 		r.Key:SetJustifyH("LEFT")
+		r.Key:SetWordWrap(false)
 		r.Spell:SetJustifyH("LEFT")
+		r.Spell:SetWordWrap(false)
 		r.Right:SetJustifyH("RIGHT")
+		r.Right:SetWordWrap(false)
 		rows[i] = r
 	end
 
@@ -953,16 +956,13 @@ function SettingsWidgets.CreateHoverOverlayLivePreview(card)
 
 		for i, def in ipairs(rowDefs) do
 			local r = rows[i]
+			r.Key:ClearAllPoints()
+			r.Spell:ClearAllPoints()
+			r.Right:ClearAllPoints()
+
 			r.Key:SetText(def.key)
 			r.Spell:SetText(def.spell)
 			r.Right:SetText(showMana and def.mana or "")
-
-			r.Key:ClearAllPoints()
-			r.Key:SetPoint("TOPLEFT", mockCard, "TOPLEFT", 10, yOff)
-			r.Spell:ClearAllPoints()
-			r.Spell:SetPoint("TOPLEFT", mockCard, "TOPLEFT", spellColX, yOff)
-			r.Right:ClearAllPoints()
-			r.Right:SetPoint("TOPRIGHT", mockCard, "TOPRIGHT", -10, yOff)
 
 			local sw = r.Spell:GetStringWidth() or 120
 			local rw = showMana and ((r.Right:GetStringWidth() or 55) + 16) or 0
@@ -970,10 +970,23 @@ function SettingsWidgets.CreateHoverOverlayLivePreview(card)
 			if totalW > maxRowW then
 				maxRowW = totalW
 			end
+
+			r.Key:SetPoint("TOPLEFT", mockCard, "TOPLEFT", 10, yOff)
+			r.Right:SetPoint("TOPRIGHT", mockCard, "TOPRIGHT", -10, yOff)
+			r.Spell:SetPoint("TOPLEFT", mockCard, "TOPLEFT", spellColX, yOff)
+			if showMana then
+				r.Spell:SetPoint("RIGHT", r.Right, "LEFT", -8, 0)
+			else
+				r.Spell:SetPoint("RIGHT", mockCard, "RIGHT", -10, 0)
+			end
+
 			yOff = yOff - 17
 		end
 
-		mockCard:SetSize(math.min(390, maxRowW + 14), math.abs(yOff) + 7)
+		-- Maximale Kartenbreite dynamisch an die echte Bühnenbreite und aktuelle Vorschau-Skalierung koppeln
+		-- (statt altem 390px-Cap), damit längere Lokalisierungen wie Spanisch "[FUERA DE ALCANCE]" nie ins Mana ragen.
+		local maxStageCardW = math.max(320, math.floor(((card.innerWidth or 620) - 16) / previewScale))
+		mockCard:SetSize(math.min(maxStageCardW, maxRowW + 14), math.abs(yOff) + 7)
 	end
 	stage:RefreshValue()
 	return stage

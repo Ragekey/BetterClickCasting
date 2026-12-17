@@ -123,6 +123,7 @@ L["TOOLTIP_SWITCH_RANK_HINT"] = "Tip: Click the rank button on the right to swit
 L["SPELLBOOK_ALREADY_BOUND_LABEL"] = "Click-bound to:"
 L["SPELLBOOK_QUICK_BIND_CHECKBOX"] = "1-Click Direct Bind"
 L["SPELLBOOK_QUICK_BIND_HINT"] = "Direct Bind active: Click this spell with any mouse button (or Shift/Ctrl/Alt + Click) to bind it immediately!"
+L["SPELLBOOK_QUICK_BIND_HINT_META"] = "Direct Bind active: Click this spell with any mouse button (or Shift/Ctrl/Alt/Cmd + Click) to bind it immediately!"
 
 -- Minimap-Button
 L["MINIMAP_TOOLTIP_SUBTITLE"] = "Native Click Cast Enhancements"
@@ -479,6 +480,9 @@ L["HEROCARD_SPEC_BTN_LOAD_FORMAT"] = "Load '%s'"
 L["HEROCARD_SPEC_BTN_LOAD_DESC"] = "Opens /bcc, loads the linked preset into the list and highlights Blizzard's Save button so you can apply it with one click."
 L["HEROCARD_SPEC_BTN_DISMISS"] = "Not Now"
 L["HEROCARD_SPEC_BTN_DISMISS_DESC"] = "Hides this reminder without changing your current Click Cast bindings."
+L["HEROCARD_SPEC_BACKUP_NAME_FORMAT"] = "Spec %d Talent Backup"
+L["HEROCARD_SPEC_BACKUP_SUBTITLE_FORMAT"] = "%d talent spell binding(s) from Spec %d can be restored:"
+L["HEROCARD_SPEC_BACKUP_BTN"] = "Restore Talent Bindings"
 
 -- UX Command Center (v1.0 Rework)
 L["UX_NAV_CLICKCAST"] = "Click Cast & Ranks"
