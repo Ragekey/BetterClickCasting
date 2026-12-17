@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.0.3] (2026-12-17)
+### Added
+- **Zero-Config Dual-Spec Talent Backup (`charProfile.specBindings`):**
+  - Automatically maintains a non-destructive per-spec binding snapshot (`Spec 1` and `Spec 2`) even when you have not created or linked any presets on Page 5. Whenever Blizzard's C++ engine purges unlearned talent spells (such as *Penance* or *Power Infusion*) while you visit your off-spec, switching back automatically offers a 1-click **Restore Talent Bindings** Hero-Card (or auto-loads into `/bcc` in *Auto-Open* mode).
+- **macOS `Cmd (Meta)` Quick-Bind Tooltip Hint:**
+  - Spellbook 1-Click Direct Bind tooltips now automatically include `Cmd` (`Shift/Ctrl/Alt/Cmd + Click`) on macOS clients or whenever `Meta` rows/bindings are active.
+
+### Fixed
+- **Taint-Free Minimap & Quick-Tools Opening + Full `MinimapButtonButton` Compatibility (`UIParent` Secure Hover Proxy):**
+  - `BetterClickCastingMinimapButton` and the Sidebar Quick-Tools **Open Click Cast** button remain 100% unprotected standard `Button` frames (`IsProtected() == false` so `MinimapButtonButton`, `HidingBar`, and `MBB` group the minimap button cleanly), while a decoupled `UIParent`-anchored `SecureActionButtonTemplate` hover proxy intercepts out-of-combat left-clicks to run Blizzard's localized `SLASH_CLICKCASTING1` completely `[SECURE]`.
+  - Eliminates `MultiActionBar_ShowAllGrids` taint on `MainActionBar:SetPointBase()`, `StanceBar:ClearAllPointsBase()`, `MultiBarRightButtonContainer*:SetShown()`, and `ActionBarButtonUpdateFrame.frames` (`Blizzard_GamepadActionBars/ActionBarButton.lua:965` `<secret boolean>`).
+  - Silenced `BCCBLOCK|...` diagnostic lines in normal chat (still recorded in `lastDebugReport` for `/bcc debug copy`, and printed live only when `/bcc debug live` is enabled).
+- **1-Preset Healer Dual-Spec Recovery (`activeName == linkedPreset.name`):**
+  - Fixed an issue where linking a healing preset only to `Spec 1` (with no preset linked to `Spec 2` DPS) skipped the Dual-Spec Hero-Card upon switching back to `Spec 1` because `activePreset` still matched `Spec 1`'s preset name even after Blizzard purged talent spells like *Penance*. `OnActiveSpecGroupChanged` now verifies live `C_ClickBindings` entries against the linked preset.
+- **Hover Overlay Live Preview Width on Page 4:**
+  - Replaced the legacy `390 px` width cap on the Page 4 Hover Overlay Live Preview card with dynamic stage-aware sizing and right-edge text clipping so longer localized `[OUT OF RANGE]` tags (such as Spanish `[FUERA DE ALCANCE]`) never overlap mana costs.
+
 ## [1.0.2] (2026-12-09)
 ### Added
 - **Smart Target Context Filter for Unit Hover Overlay (`unitHoverFilterByTarget`, enabled by default):**

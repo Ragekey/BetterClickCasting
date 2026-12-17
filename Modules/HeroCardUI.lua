@@ -608,8 +608,14 @@ function HeroCardUI.ShowSpecPresetHeroCard(specIdx, linkedPreset)
 	local bCount = (type(linkedPreset.bindings) == "table") and #linkedPreset.bindings or 0
 
 	card.Title:SetText(string.format(L["HEROCARD_SPEC_TITLE_FORMAT"], specNum))
-	card.Subtitle:SetText(string.format(L["HEROCARD_SPEC_SUBTITLE_FORMAT"], presetName))
-	card.ApplyButton:SetText(string.format(L["HEROCARD_SPEC_BTN_LOAD_FORMAT"], presetName))
+	if linkedPreset._bccIsSpecBackup then
+		local missCount = tonumber(linkedPreset._bccMissingCount) or bCount
+		card.Subtitle:SetText(string.format(L["HEROCARD_SPEC_BACKUP_SUBTITLE_FORMAT"], missCount, specNum))
+		card.ApplyButton:SetText(L["HEROCARD_SPEC_BACKUP_BTN"])
+	else
+		card.Subtitle:SetText(string.format(L["HEROCARD_SPEC_SUBTITLE_FORMAT"], presetName))
+		card.ApplyButton:SetText(string.format(L["HEROCARD_SPEC_BTN_LOAD_FORMAT"], presetName))
+	end
 	card.KeepButton:SetText(L["HEROCARD_SPEC_BTN_DISMISS"])
 
 	for i = 1, MAX_HERO_ROWS do
@@ -701,7 +707,11 @@ function HeroCardUI.OnActiveSpecGroupChanged(specIndexOverride, isSilentTest)
 	local linkedPreset = Database.GetPresetForSpecGroup and Database.GetPresetForSpecGroup(specIdx)
 	if linkedPreset and linkedPreset.name then
 		local activeName = Database.GetActivePresetName and Database.GetActivePresetName()
-		if activeName ~= linkedPreset.name then
+		-- Wichtig: Auch wenn activeName == linkedPreset.name geblieben ist (z. B. Heiler hat nur für Spec 1 ein Preset
+		-- und keines für Spec 2 DPS), das Live-Profil gegen das Preset prüfen, damit durch Blizzards Spec-Wechsel
+		-- gelöschte Talent-Zauber wie Penance garantiert erkannt und per Hero-Card angeboten werden!
+		local liveMatchesPreset = (Database.DoesLiveProfileMatchBindings and Database.DoesLiveProfileMatchBindings(linkedPreset.bindings)) or false
+		if activeName ~= linkedPreset.name or not liveMatchesPreset then
 			local behavior = Database.Get("trainerUpgradeBehavior") or "card"
 			if not isSilentTest and not (InCombatLockdown and InCombatLockdown()) then
 				if behavior == "auto" or (ClickBindingFrame and ClickBindingFrame:IsShown()) then
@@ -716,6 +726,30 @@ function HeroCardUI.OnActiveSpecGroupChanged(specIndexOverride, isSilentTest)
 				DEFAULT_CHAT_FRAME:AddMessage(string.format(L["CHAT_DUAL_SPEC_PRESET_READY_FORMAT"], specIdx, linkedPreset.name, linkedPreset.name))
 			end
 			return true, linkedPreset.name
+		end
+	elseif Database.GetRestorableSpecBindings then
+		-- Zero-Config-Schutz für Spieler ohne verknüpftes Spec-Preset: Bietet im jeweiligen Spec zuvor gebundene,
+		-- beim Ausflug in den Off-Spec durch Blizzard gelöschte Talent-Zauber automatisch zur Wiederherstellung an.
+		local missingList, mergedList = Database.GetRestorableSpecBindings(specIdx)
+		if type(missingList) == "table" and #missingList > 0 and type(mergedList) == "table" then
+			local backupName = string.format(L["HEROCARD_SPEC_BACKUP_NAME_FORMAT"] or "Spec %d Talent Backup", specIdx)
+			local backupPreset = {
+				name = backupName,
+				bindings = mergedList,
+				_bccIsSpecBackup = true,
+				_bccMissingCount = #missingList,
+			}
+			local behavior = Database.Get("trainerUpgradeBehavior") or "card"
+			if not isSilentTest and not (InCombatLockdown and InCombatLockdown()) then
+				if behavior == "auto" or (ClickBindingFrame and ClickBindingFrame:IsShown()) then
+					ClickBindingUI.LoadPreset(backupPreset)
+					return true, backupName
+				elseif behavior == "card" then
+					ClickBindingUI.ShowSpecPresetHeroCard(specIdx, backupPreset)
+					return true, backupName
+				end
+			end
+			return true, backupName
 		end
 	end
 	if not isSilentTest and ClickBindingUI.ScheduleSmartRuleCheck then

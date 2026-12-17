@@ -2762,8 +2762,15 @@ function ClickBindingUI.SetupHooks()
 					)
 				end
 			end
-			if C_Timer and C_Timer.After and Database and Database.SaveCharacterSnapshot then
-				C_Timer.After(0.1, Database.SaveCharacterSnapshot)
+			if C_Timer and C_Timer.After and Database then
+				C_Timer.After(0.1, function()
+					if Database.SaveSpecBindingsSnapshot then
+						Database.SaveSpecBindingsSnapshot()
+					end
+					if Database.SaveCharacterSnapshot then
+						Database.SaveCharacterSnapshot()
+					end
+				end)
 			end
 		end)
 		isSaveButtonHooked = true

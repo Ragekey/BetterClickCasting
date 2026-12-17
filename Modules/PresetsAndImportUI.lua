@@ -723,8 +723,8 @@ function PresetsAndImportUI.LoadPreset(presetOrName)
 
 	-- Das geladene Preset zunächst nur als Vorschau (pendingActivePresetName) merken und erst
 	-- beim echten Hardware-Klick auf Blizzards Speichern-Button dauerhaft in die DB übernehmen.
-	-- Bei einem temporären In-Memory-Demo-Preset (/bcc test spec) wird nichts vorgemerkt.
-	if not preset._bccIsDemoTest then
+	-- Bei einem temporären In-Memory-Demo-Preset (/bcc test spec) oder Auto-Spec-Backup wird nichts vorgemerkt.
+	if not preset._bccIsDemoTest and not preset._bccIsSpecBackup then
 		pendingActivePresetName = preset.name
 		lastHiddenPendingPresetName = nil
 		ClickBindingUI.UpdatePresetDropdownButton()
