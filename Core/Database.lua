@@ -158,6 +158,9 @@ function Database.GetCurrentCharProfile()
 	if type(profile.presets) ~= "table" then
 		profile.presets = {}
 	end
+	if type(profile.specBindings) ~= "table" then
+		profile.specBindings = {}
+	end
 	return profile, charKey
 end
 
@@ -357,6 +360,7 @@ function Database.SaveCharacterSnapshot()
 	local bindings = Database.CaptureBindingsSnapshot()
 	if #bindings > 0 or (C_ClickBindings and C_ClickBindings.GetProfileInfo) then
 		profile.bindings = bindings
+		Database.UpdateSpecBindingsSnapshotNonDestructive(nil, bindings)
 	end
 	if type(BetterClickCastingDB.rankRules) == "table" then
 		profile.rankRules = CopyTableShallow(BetterClickCastingDB.rankRules) or {}
@@ -1108,6 +1112,208 @@ function Database.GetPresetForSpecGroup(specIndex)
 		end
 	end
 	return nil
+end
+
+local function CloneBindingEntryList(srcList)
+	local out = {}
+	if type(srcList) ~= "table" then
+		return out
+	end
+	for _, item in ipairs(srcList) do
+		if type(item) == "table" then
+			table.insert(out, CopyTableShallow(item))
+		end
+	end
+	return out
+end
+
+-- Prüft, ob die aktuell in C_ClickBindings aktiven Klickbelegungen alle im momentanen Spec nutzbaren Einträge
+-- einer erwarteten Binding-Liste (z. B. verknüpftes Spec-Preset) exakt abdecken. Fehlt nach einem Dual-Spec-Wechsel
+-- ein durch Blizzards C++-Engine gelöschter Talent-Zauber wie Penance, liefert diese Funktion false.
+function Database.DoesLiveProfileMatchBindings(expectedBindings, liveBindingsOverride)
+	if type(expectedBindings) ~= "table" then
+		return true
+	end
+	local liveList = (type(liveBindingsOverride) == "table") and liveBindingsOverride or Database.CaptureBindingsSnapshot(false)
+	local liveByCombo = {}
+	local liveCount = 0
+	for _, live in ipairs(liveList) do
+		if type(live) == "table" then
+			local cKey = Database.NormalizeComboKey(live.modifiers, live.button)
+			if cKey and not liveByCombo[cKey] then
+				liveByCombo[cKey] = live
+				liveCount = liveCount + 1
+			end
+		end
+	end
+
+	local SpellRanks = ns.SpellRanks
+	if SpellRanks and SpellRanks.EnsureCache then
+		SpellRanks.EnsureCache()
+	end
+	local interType = (Enum and Enum.ClickBindingType and Enum.ClickBindingType.Interaction) or 3
+	local macroType = (Enum and Enum.ClickBindingType and Enum.ClickBindingType.Macro) or 2
+
+	local seenExpected = {}
+	local expectedApplicableCount = 0
+	for _, entry in ipairs(expectedBindings) do
+		if type(entry) == "table" then
+			local bType = tonumber(entry.type) or 0
+			local cKey = Database.NormalizeComboKey(entry.modifiers, entry.button)
+			if bType > 0 and cKey and not seenExpected[cKey] then
+				seenExpected[cKey] = true
+				local applicable = false
+				local expectedActionID = tonumber(entry.actionID) or 0
+
+				if bType == interType then
+					applicable = (expectedActionID > 0)
+				elseif bType == macroType then
+					if type(entry.macroName) == "string" and entry.macroName ~= "" and GetMacroIndexByName then
+						local idx = GetMacroIndexByName(entry.macroName)
+						if idx and idx > 0 then
+							expectedActionID = idx
+							applicable = true
+						end
+					elseif expectedActionID > 0 then
+						applicable = true
+					end
+				elseif Constants.IsSpellOrPetBinding(entry) then
+					local targetEntry = SpellRanks and SpellRanks.ResolveImportedSpellBinding and SpellRanks.ResolveImportedSpellBinding(entry)
+					if targetEntry and targetEntry.actionID then
+						expectedActionID = tonumber(targetEntry.actionID) or expectedActionID
+						applicable = true
+					end
+				end
+
+				if applicable then
+					expectedApplicableCount = expectedApplicableCount + 1
+					local live = liveByCombo[cKey]
+					if not live or (tonumber(live.type) or 0) ~= bType or (tonumber(live.actionID) or 0) ~= expectedActionID then
+						return false
+					end
+				end
+			end
+		end
+	end
+
+	if liveCount ~= expectedApplicableCount then
+		return false
+	end
+	return true
+end
+
+-- Autoritativer Pro-Spec-Snapshot nach echtem Speichern (SaveButton), überschreibt auch bewusst gelöschte Slots
+function Database.SaveSpecBindingsSnapshot(specIndex, overrideList)
+	local profile = Database.GetCurrentCharProfile()
+	if not profile then
+		return nil
+	end
+	local sIdx = tonumber(specIndex)
+	if sIdx ~= 1 and sIdx ~= 2 then
+		sIdx = (Constants.GetActiveSpecGroupIndex and Constants.GetActiveSpecGroupIndex()) or 1
+	end
+	if type(profile.specBindings) ~= "table" then
+		profile.specBindings = {}
+	end
+	local list = (type(overrideList) == "table") and CloneBindingEntryList(overrideList) or Database.CaptureBindingsSnapshot(false)
+	profile.specBindings[sIdx] = list
+	return list
+end
+
+-- Nicht-destruktiver Pro-Spec-Snapshot (Login / Refresh): übernimmt aktuelle Bindings, behält aber zuvor im selben Spec
+-- gespeicherte Zauber auf aktuell leeren Slots bei, damit ein Spec-Wechsel vor der Wiederherstellung das Backup nicht löscht.
+function Database.UpdateSpecBindingsSnapshotNonDestructive(specIndex, liveListOverride)
+	local profile = Database.GetCurrentCharProfile()
+	if not profile then
+		return nil
+	end
+	local sIdx = tonumber(specIndex)
+	if sIdx ~= 1 and sIdx ~= 2 then
+		sIdx = (Constants.GetActiveSpecGroupIndex and Constants.GetActiveSpecGroupIndex()) or 1
+	end
+	if type(profile.specBindings) ~= "table" then
+		profile.specBindings = {}
+	end
+
+	local liveList = (type(liveListOverride) == "table") and CloneBindingEntryList(liveListOverride) or Database.CaptureBindingsSnapshot(false)
+	local prevList = profile.specBindings[sIdx]
+	if type(prevList) ~= "table" or #prevList == 0 then
+		profile.specBindings[sIdx] = liveList
+		return liveList
+	end
+
+	local liveCombos = {}
+	local merged = {}
+	for _, entry in ipairs(liveList) do
+		local cKey = Database.NormalizeComboKey(entry.modifiers, entry.button)
+		if cKey and not liveCombos[cKey] then
+			liveCombos[cKey] = true
+			table.insert(merged, CopyTableShallow(entry))
+		end
+	end
+	for _, oldEntry in ipairs(prevList) do
+		if type(oldEntry) == "table" and Constants.IsSpellOrPetBinding(oldEntry) then
+			local cKey = Database.NormalizeComboKey(oldEntry.modifiers, oldEntry.button)
+			if cKey and not liveCombos[cKey] then
+				liveCombos[cKey] = true
+				table.insert(merged, CopyTableShallow(oldEntry))
+			end
+		end
+	end
+	profile.specBindings[sIdx] = merged
+	return merged
+end
+
+-- Liefert für Spieler ohne verknüpftes Spec-Preset alle aus dem Pro-Spec-Backup wiederherstellbaren Talent-Zauber,
+-- die im aktuellen Spec wieder gelernt sind und deren Maustasten-Slot durch Blizzards Spec-Purge aktuell leer ist.
+function Database.GetRestorableSpecBindings(specIndex, liveListOverride)
+	local profile = Database.GetCurrentCharProfile()
+	local sIdx = tonumber(specIndex)
+	if sIdx ~= 1 and sIdx ~= 2 then
+		sIdx = (Constants.GetActiveSpecGroupIndex and Constants.GetActiveSpecGroupIndex()) or 1
+	end
+	local savedList = profile and profile.specBindings and profile.specBindings[sIdx]
+	if type(savedList) ~= "table" or #savedList == 0 then
+		return {}, nil
+	end
+
+	local SpellRanks = ns.SpellRanks
+	if SpellRanks and SpellRanks.EnsureCache then
+		SpellRanks.EnsureCache()
+	end
+
+	local liveList = (type(liveListOverride) == "table") and CloneBindingEntryList(liveListOverride) or Database.CaptureBindingsSnapshot(false)
+	local liveCombos = {}
+	local merged = {}
+	for _, entry in ipairs(liveList) do
+		local cKey = Database.NormalizeComboKey(entry.modifiers, entry.button)
+		if cKey and not liveCombos[cKey] then
+			liveCombos[cKey] = true
+			table.insert(merged, CopyTableShallow(entry))
+		end
+	end
+
+	local missing = {}
+	for _, saved in ipairs(savedList) do
+		if type(saved) == "table" and Constants.IsSpellOrPetBinding(saved) then
+			local cKey = Database.NormalizeComboKey(saved.modifiers, saved.button)
+			if cKey and not liveCombos[cKey] then
+				local targetEntry = SpellRanks and SpellRanks.ResolveImportedSpellBinding and SpellRanks.ResolveImportedSpellBinding(saved)
+				if targetEntry and targetEntry.actionID then
+					local restored = CopyTableShallow(saved)
+					restored.actionID = targetEntry.actionID
+					liveCombos[cKey] = true
+					table.insert(missing, restored)
+					table.insert(merged, restored)
+				end
+			end
+		end
+	end
+
+	if #missing == 0 then
+		return {}, nil
+	end
+	return missing, merged
 end
 
 -- Sichere URL-Hex-Kodierung für Sonderzeichen in Export-Strings (ohne loadstring)

@@ -154,10 +154,12 @@ function DiagnosticsUI.CaptureBlockedActionDiagnostics(blockedAddon, blockedFunc
 		if BetterClickCastingDB then
 			BetterClickCastingDB.lastDebugReport = line
 		end
-		if DEFAULT_CHAT_FRAME then
-			DEFAULT_CHAT_FRAME:AddMessage("|cffff5555Better Click Casting:|r " .. line)
-		end
+		-- Im regulären Spielbetrieb stumm in lastDebugReport protokollieren (abrufbar via /bcc debug copy),
+		-- damit normale Spieler keinen kryptischen BCCBLOCK-Spam im Chat sehen; Live-Chat & Popup nur bei /bcc debug live.
 		if Database and Database.Get and Database.Get("debugLiveAlerts") then
+			if DEFAULT_CHAT_FRAME then
+				DEFAULT_CHAT_FRAME:AddMessage("|cffff5555Better Click Casting:|r " .. line)
+			end
 			local alertCode = isForbidden and "ACTION_FORBIDDEN" or "ACTION_BLOCKED"
 			DiagnosticsUI.RaiseDevAlert(
 				alertCode,
@@ -712,6 +714,85 @@ local function RunDeepStressSelfTest(findings, infoNotes)
 				charProfile.presets["__BCC_COMMITTED__"] = nil
 			end
 
+			-- Test D4 (v1.0.3): Einseitiges Heiler-Preset (activeName == linkedPreset.name bei fehlendem Zauber)
+			-- sowie Zero-Config Auto-Spec-Snapshot-Wiederherstellung ohne verknüpftes Preset
+			if charProfile and type(charProfile.presets) == "table" and Database.DoesLiveProfileMatchBindings and Database.GetRestorableSpecBindings then
+				local anyLearnedEntry = nil
+				local srCache = SpellRanks.EnsureCache()
+				if srCache and type(srCache.byActionID) == "table" then
+					for _, rEntry in pairs(srCache.byActionID) do
+						if rEntry and rEntry.actionID and rEntry.spellBank == (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0) then
+							anyLearnedEntry = rEntry
+							break
+						end
+					end
+				end
+				if anyLearnedEntry then
+					local learnedBind = {
+						type = spellType,
+						actionID = anyLearnedEntry.actionID,
+						button = "Button30",
+						modifiers = 0,
+						spellName = anyLearnedEntry.name or "",
+						subName = anyLearnedEntry.subName or "",
+						rankNum = anyLearnedEntry.rankNum or 0,
+						ruleMode = SpellRanks.RULE_FIXED,
+					}
+					if Database.DoesLiveProfileMatchBindings({ learnedBind }, {}) then
+						table.insert(findings, "DeepTest DualSpec v1.0.3: DoesLiveProfileMatchBindings failed to detect missing learned spell")
+					end
+					if not Database.DoesLiveProfileMatchBindings({ learnedBind }, { learnedBind }) then
+						table.insert(findings, "DeepTest DualSpec v1.0.3: DoesLiveProfileMatchBindings reported false mismatch on identical learned spell")
+					end
+
+					-- Fall D4a: Preset ist für Spec 1 verknüpft UND bereits als activePreset markiert, Zauber fehlt aber live (Button30)
+					local oneSpecName = "__BCC_ONE_SPEC_HEALER__"
+					charProfile.presets[oneSpecName] = {
+						name = oneSpecName,
+						updatedAt = 0,
+						bindings = { learnedBind },
+						spec1 = false,
+						spec2 = false,
+					}
+					Database.SetPresetSpecAssignment(oneSpecName, 1, true)
+					Database.SetActivePresetName(oneSpecName)
+					local trigSameName, trigSameRes = ClickBindingUI.OnActiveSpecGroupChanged(1, true)
+					if not trigSameName or trigSameRes ~= oneSpecName then
+						table.insert(findings, string.format("DeepTest DualSpec v1.0.3: 1-Preset healer recovery skipped when activePreset matched (got %s, %s)", tostring(trigSameName), tostring(trigSameRes)))
+					end
+					charProfile.presets[oneSpecName] = nil
+					if prevSpec1Name then
+						Database.SetPresetSpecAssignment(prevSpec1Name, 1, true)
+					end
+
+					-- Fall D4b: Zero-Config Pro-Spec-Backup (0 verknüpfte Presets auf Spec 2)
+					local origSpec2Snap = charProfile.specBindings and charProfile.specBindings[2]
+					if prevSpec2Name then
+						Database.SetPresetSpecAssignment(prevSpec2Name, 2, false)
+					end
+					Database.SaveSpecBindingsSnapshot(2, { learnedBind })
+					Database.UpdateSpecBindingsSnapshotNonDestructive(2, {})
+					local missEmpty = Database.GetRestorableSpecBindings(2, {})
+					if type(missEmpty) ~= "table" or #missEmpty ~= 1 then
+						table.insert(findings, string.format("DeepTest DualSpec v1.0.3: non-destructive Spec 2 backup lost purged spell (count=%s)", tostring(missEmpty and #missEmpty)))
+					end
+					local missFull = Database.GetRestorableSpecBindings(2, { learnedBind })
+					if type(missFull) ~= "table" or #missFull ~= 0 then
+						table.insert(findings, "DeepTest DualSpec v1.0.3: GetRestorableSpecBindings triggered although spell is already bound")
+					end
+					local trigAutoBackup = ClickBindingUI.OnActiveSpecGroupChanged(2, true)
+					if not trigAutoBackup then
+						table.insert(findings, "DeepTest DualSpec v1.0.3: OnActiveSpecGroupChanged(2) failed to offer zero-config spec backup")
+					end
+					if charProfile.specBindings then
+						charProfile.specBindings[2] = origSpec2Snap
+					end
+					if prevSpec2Name then
+						Database.SetPresetSpecAssignment(prevSpec2Name, 2, true)
+					end
+				end
+			end
+
 			-- Ausgangszustand von ClickBindingFrame.dataProvider exakt wiederherstellen
 			local toClear = {}
 			for _, el in ClickBindingFrame.dataProvider:Enumerate() do
@@ -800,10 +881,42 @@ local function RunDeepStressSelfTest(findings, infoNotes)
 		elseif firedDup then
 			table.insert(findings, "DeepTest LiveAlerts: RaiseDevAlert did not deduplicate identical dedupKey")
 		end
-		-- Minimap-Button-Kompatibilitätsprüfung (ungeschützter Button für MinimapButtonButton/HidingBar)
+		-- Minimap-Button-Kompatibilitätsprüfung (ungeschützter Button für MinimapButtonButton/HidingBar
+		-- selbst während der entkoppelte UIParent-Secure-Hover-Proxy aktiv darüber liegt!)
 		local mmBtn = _G.BetterClickCastingMinimapButton
 		if mmBtn and mmBtn.IsProtected and mmBtn:IsProtected() then
 			table.insert(findings, "DeepTest MinimapButton: expected unprotected Button for minimap collector compatibility")
+		end
+		if mmBtn and ns.MinimapButton and ns.MinimapButton.ActivateSecureProxy and ns.MinimapButton.DeactivateSecureProxy then
+			local wasMMShown = mmBtn:IsShown()
+			if not wasMMShown then
+				mmBtn:Show()
+			end
+			local activated = ns.MinimapButton.ActivateSecureProxy(mmBtn, {})
+			local proxy = ns.MinimapButton.GetSecureProxyFrame and ns.MinimapButton.GetSecureProxyFrame()
+			if not activated or not proxy then
+				table.insert(findings, "DeepTest SecureProxy: failed to activate UIParent secure hover proxy over MinimapButton")
+			else
+				if proxy:GetParent() ~= UIParent then
+					table.insert(findings, "DeepTest SecureProxy: proxy must be parented directly to UIParent")
+				end
+				if not (proxy.IsProtected and proxy:IsProtected()) then
+					table.insert(findings, "DeepTest SecureProxy: proxy expected to be a protected SecureActionButton")
+				end
+				if proxy:GetAttribute("type1") ~= "macro" then
+					table.insert(findings, "DeepTest SecureProxy: proxy missing type1='macro' attribute")
+				end
+				if mmBtn.IsProtected and mmBtn:IsProtected() then
+					table.insert(findings, "DeepTest SecureProxy: activating proxy implicitly protected BetterClickCastingMinimapButton")
+				end
+			end
+			ns.MinimapButton.DeactivateSecureProxy(false)
+			if proxy and proxy:IsShown() then
+				table.insert(findings, "DeepTest SecureProxy: proxy remained shown after DeactivateSecureProxy")
+			end
+			if not wasMMShown then
+				mmBtn:Hide()
+			end
 		end
 
 		if not wasMatrixShown then
@@ -912,6 +1025,22 @@ function DiagnosticsUI.RunTaintDiagnostics(subArg)
 			if type(btn) == "table" and btn.action ~= nil then
 				local btnName = (btn.GetName and btn:GetName()) or tostring(btn)
 				checkVar(btn, "action", btnName)
+			end
+		end
+	end
+	if _G.ActionBarButtonUpdateFrame then
+		checkVar(_G.ActionBarButtonUpdateFrame, "frames", "ActionBarButtonUpdateFrame")
+	end
+	if _G.GamepadMainActionBarFrame and type(_G.GamepadMainActionBarFrame.PageUnit) == "table" then
+		local pu = _G.GamepadMainActionBarFrame.PageUnit
+		for _, caKey in ipairs({ "LeftClassAction", "RightClassAction" }) do
+			local caBtn = pu[caKey]
+			if type(caBtn) == "table" then
+				for _, field in ipairs({ "needsUpdate", "stateDirty", "flashDirty", "isFlyoutAction" }) do
+					if caBtn[field] ~= nil then
+						checkVar(caBtn, field, "GamepadPageUnit." .. caKey)
+					end
+				end
 			end
 		end
 	end

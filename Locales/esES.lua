@@ -76,6 +76,7 @@ L["TOOLTIP_SWITCH_RANK_HINT"] = "Consejo: Haz clic en el botón de rango a la de
 L["SPELLBOOK_ALREADY_BOUND_LABEL"] = "Asignado a:"
 L["SPELLBOOK_QUICK_BIND_CHECKBOX"] = "Asignación directa con 1 clic"
 L["SPELLBOOK_QUICK_BIND_HINT"] = "Asignación directa activa: ¡Haz clic en este hechizo con cualquier botón del ratón (o Mayús/Ctrl/Alt + Clic) para asignarlo al instante!"
+L["SPELLBOOK_QUICK_BIND_HINT_META"] = "Asignación directa activa: ¡Haz clic en este hechizo con cualquier botón del ratón (o Mayús/Ctrl/Alt/Cmd + Clic) para asignarlo al instante!"
 
 -- Minimap-Button
 L["MINIMAP_TOOLTIP_SUBTITLE"] = "Mejoras nativas de lanzamiento con clic"
@@ -432,6 +433,9 @@ L["HEROCARD_SPEC_BTN_LOAD_FORMAT"] = "Cargar '%s'"
 L["HEROCARD_SPEC_BTN_LOAD_DESC"] = "Abre /bcc, carga el preajuste vinculado en la lista y resalta el botón Guardar de Blizzard para aplicarlo con un clic."
 L["HEROCARD_SPEC_BTN_DISMISS"] = "Ahora no"
 L["HEROCARD_SPEC_BTN_DISMISS_DESC"] = "Oculta este aviso sin cambiar tus asignaciones de clic actuales."
+L["HEROCARD_SPEC_BACKUP_NAME_FORMAT"] = "Respaldo Spec %d"
+L["HEROCARD_SPEC_BACKUP_SUBTITLE_FORMAT"] = "%d asignación(es) de talentos de Spec %d lista(s) para restaurar:"
+L["HEROCARD_SPEC_BACKUP_BTN"] = "Restaurar talentos"
 
 -- UX Command Center (v1.0 Rework)
 L["UX_NAV_CLICKCAST"] = "Clics y rangos"

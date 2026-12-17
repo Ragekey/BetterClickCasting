@@ -75,6 +75,7 @@ L["TOOLTIP_SWITCH_RANK_HINT"] = "Tipp: Rang-Button rechts anklicken zum Wechseln
 L["SPELLBOOK_ALREADY_BOUND_LABEL"] = "Klickbelegung:"
 L["SPELLBOOK_QUICK_BIND_CHECKBOX"] = "1-Klick Direkt-Binden"
 L["SPELLBOOK_QUICK_BIND_HINT"] = "Direkt-Binden aktiv: Klicke mit der gewünschten Maustaste (oder Shift/Strg/Alt + Klick) direkt auf diesen Zauber!"
+L["SPELLBOOK_QUICK_BIND_HINT_META"] = "Direkt-Binden aktiv: Klicke mit der gewünschten Maustaste (oder Shift/Strg/Alt/Cmd + Klick) direkt auf diesen Zauber!"
 
 -- Minimap-Button
 L["MINIMAP_TOOLTIP_SUBTITLE"] = "Erweiterungen für die native Klickbelegung"
@@ -431,6 +432,9 @@ L["HEROCARD_SPEC_BTN_LOAD_FORMAT"] = "'%s' laden"
 L["HEROCARD_SPEC_BTN_LOAD_DESC"] = "Öffnet /bcc, lädt das verknüpfte Preset in die Liste und hebt Blizzards Speichern-Button hervor, damit du es mit einem Klick übernimmst."
 L["HEROCARD_SPEC_BTN_DISMISS"] = "Später"
 L["HEROCARD_SPEC_BTN_DISMISS_DESC"] = "Blendet diesen Hinweis aus, ohne deine aktuellen Klickbelegungen zu verändern."
+L["HEROCARD_SPEC_BACKUP_NAME_FORMAT"] = "Spec %d Talent-Backup"
+L["HEROCARD_SPEC_BACKUP_SUBTITLE_FORMAT"] = "%d Talent-Klickbelegung(en) aus Spec %d wiederherstellbar:"
+L["HEROCARD_SPEC_BACKUP_BTN"] = "Talent-Bindings wiederherstellen"
 
 -- UX Command Center (v1.0 Rework)
 L["UX_NAV_CLICKCAST"] = "Klickbelegung & Ränge"

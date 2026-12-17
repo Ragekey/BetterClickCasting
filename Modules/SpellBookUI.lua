@@ -13,6 +13,30 @@ local isHooked = false
 local quickBindCheckbox = nil
 local pendingPostCombatRefresh = false
 
+local function ShouldShowMetaQuickBindHint(bindingsMap)
+	local metaMode = Database.Get("matrixMetaMode") or "auto"
+	if metaMode == "on" then
+		return true
+	elseif metaMode == "off" then
+		return false
+	end
+	if IsMacClient and IsMacClient() then
+		return true
+	end
+	if type(bindingsMap) == "table" and Constants.HasMetaModifier then
+		for _, list in pairs(bindingsMap) do
+			if type(list) == "table" then
+				for _, bInfo in ipairs(list) do
+					if bInfo and Constants.HasMetaModifier(bInfo.modifiers) then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
 local function AppendSpellBookBindingTooltip(spellBookItemFrame)
 	if Constants.IsGamepadUIActive and Constants.IsGamepadUIActive() then
 		return
@@ -48,7 +72,8 @@ local function AppendSpellBookBindingTooltip(spellBookItemFrame)
 			end
 		end
 		if showQuickHint then
-			GameTooltip:AddLine(L["SPELLBOOK_QUICK_BIND_HINT"], 0.6, 0.85, 1.0, true)
+			local hintKey = ShouldShowMetaQuickBindHint(bindingsMap) and "SPELLBOOK_QUICK_BIND_HINT_META" or "SPELLBOOK_QUICK_BIND_HINT"
+			GameTooltip:AddLine(L[hintKey] or L["SPELLBOOK_QUICK_BIND_HINT"], 0.6, 0.85, 1.0, true)
 		end
 		GameTooltip:Show()
 	end

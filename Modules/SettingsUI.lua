@@ -1591,6 +1591,20 @@ local function EnsureSettingsWindow()
 		end
 	end, "secondary")
 	qClickBtn:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMLEFT", 9, 64)
+	if ns.MinimapButton and ns.MinimapButton.AttachSecureClickCastProxy then
+		ns.MinimapButton.AttachSecureClickCastProxy(qClickBtn, {
+			onHoverEnter = function(owner)
+				if owner and owner:IsEnabled() and owner.SetBackdropBorderColor then
+					owner:SetBackdropBorderColor(1.0, 0.86, 0.38, 1.0)
+				end
+			end,
+			onHoverLeave = function(owner)
+				if owner and owner.SetBackdropBorderColor and owner.baseBrd then
+					owner:SetBackdropBorderColor(owner.baseBrd[1], owner.baseBrd[2], owner.baseBrd[3], owner.baseBrd[4] or 1)
+				end
+			end,
+		})
+	end
 
 	local qMatrixBtn = Widgets.CreateStyledButton(sidebar, 164, 24, function() return L["UX_QUICK_MATRIX"] end, function()
 		if ns.ClickBindingUI and ns.ClickBindingUI.ToggleFreeKeysMatrix then
